@@ -1,0 +1,300 @@
+# E-Learning Platform — Backend API
+
+A full-featured e-learning backend built with **NestJS**, **MongoDB**, and **Google Drive API**. Supports admin authentication, video uploads to Google Drive, and a foundation for teacher and student roles.
+
+---
+
+## Tech Stack
+
+- **Framework:** NestJS (Node.js)
+- **Database:** MongoDB Atlas (via Mongoose)
+- **Authentication:** JWT (JSON Web Tokens) + Passport.js
+- **Video Storage:** Google Drive API v3
+- **Language:** TypeScript
+- **Runtime:** Node.js
+
+---
+
+## Features
+
+- Admin registration and login with JWT authentication
+- Protected routes using JWT guards
+- Video upload directly to Google Drive (stored privately, shareable via link)
+- Video metadata saved in MongoDB
+- Delete video from both Google Drive and MongoDB
+- Modular NestJS architecture (Auth, Admin, Videos, Users, Google Drive)
+
+---
+
+## Project Structure
+
+```
+src/
+├── auth/
+│   ├── auth.controller.ts       # Register & Login endpoints
+│   ├── auth.service.ts          # Business logic for auth
+│   ├── auth.module.ts
+│   ├── jwt.strategy.ts          # JWT validation strategy
+│   └── jwt-auth.guard.ts        # Route protection guard
+├── admin/
+│   ├── admin.controller.ts      # Admin profile endpoint
+│   └── admin.module.ts
+├── videos/
+│   ├── videos.controller.ts     # Video upload, fetch, delete
+│   ├── videos.service.ts        # Video business logic
+│   ├── videos.module.ts
+│   └── video.schema.ts          # MongoDB schema for videos
+├── users/
+│   ├── users.service.ts         # User CRUD operations
+│   ├── users.module.ts
+│   └── user.schema.ts           # MongoDB schema for users
+├── google-drive/
+│   ├── google-drive.service.ts  # Google Drive upload/delete
+│   └── google-drive.module.ts
+├── app.module.ts                # Root module
+└── main.ts                      # App entry point
+```
+
+---
+
+## Prerequisites
+
+Make sure you have these installed:
+
+- [Node.js](https://nodejs.org) v18 or higher
+- [npm](https://npmjs.com) v9 or higher
+- [MongoDB Atlas](https://cloud.mongodb.com) account (free tier)
+- [Google Cloud Console](https://console.cloud.google.com) account (free)
+
+---
+
+## Getting Started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/your-username/elearning-backend.git
+cd elearning-backend
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Create environment file
+
+Create a `.env` file in the root of the project:
+
+```env
+MONGODB_URI=mongodb+srv://YOUR_USERNAME:YOUR_PASSWORD@cluster0.xxxxx.mongodb.net/elearning?retryWrites=true&w=majority
+
+JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
+JWT_EXPIRES_IN=7d
+
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+GOOGLE_REFRESH_TOKEN=your_google_refresh_token
+GOOGLE_DRIVE_FOLDER_ID=your_google_drive_folder_id
+
+PORT=3000
+```
+
+### 4. Run the development server
+
+```bash
+npm run start:dev
+```
+
+Server will start at: `http://localhost:3000/api`
+
+---
+
+## Environment Variables Guide
+
+| Variable | Description | How to get it |
+|---|---|---|
+| `MONGODB_URI` | MongoDB Atlas connection string | MongoDB Atlas → Connect → Drivers |
+| `JWT_SECRET` | Secret key for signing JWT tokens | Any long random string |
+| `JWT_EXPIRES_IN` | JWT token expiry time | e.g. `7d`, `24h`, `30d` |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID | Google Cloud Console → Credentials |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | Google Cloud Console → Credentials |
+| `GOOGLE_REFRESH_TOKEN` | Long-lived OAuth refresh token | OAuth 2.0 Playground |
+| `GOOGLE_DRIVE_FOLDER_ID` | ID of your Google Drive folder | From Drive folder URL |
+| `PORT` | Port to run the server on | Default: `3000` |
+
+---
+
+## Google Drive Setup
+
+### Step 1 — Enable Drive API
+1. Go to [Google Cloud Console](https://console.cloud.google.com)
+2. Create a new project → name it `elearning`
+3. Go to **APIs & Services → Enable APIs**
+4. Search **Google Drive API** → Enable it
+
+### Step 2 — Create OAuth Credentials
+1. Go to **APIs & Services → Credentials**
+2. Click **+ Create Credentials → OAuth Client ID**
+3. Application type: **Web Application**
+4. Add redirect URI: `https://developers.google.com/oauthplayground`
+5. Save and copy your **Client ID** and **Client Secret**
+
+### Step 3 — Add Test User
+1. Go to **APIs & Services → OAuth consent screen**
+2. Scroll to **Test users → Add Users**
+3. Add your Gmail address → Save
+
+### Step 4 — Get Refresh Token
+1. Go to [OAuth 2.0 Playground](https://developers.google.com/oauthplayground)
+2. Click the gear icon ⚙ (top right of the page)
+3. Check **"Use your own OAuth credentials"**
+4. Paste your Client ID and Client Secret
+5. In the scope box paste: `https://www.googleapis.com/auth/drive`
+6. Click **Authorize APIs** → sign in with Google
+7. Click **Exchange authorization code for tokens**
+8. Copy the `refresh_token` value
+
+### Step 5 — Get Drive Folder ID
+1. Go to [Google Drive](https://drive.google.com)
+2. Create a new folder → name it `elearning-videos`
+3. Open the folder → copy the ID from the URL:
+```
+https://drive.google.com/drive/folders/THIS_IS_YOUR_FOLDER_ID
+```
+
+---
+
+## MongoDB Atlas Setup
+
+### Step 1 — Create cluster
+1. Go to [MongoDB Atlas](https://cloud.mongodb.com)
+2. Create a free cluster (M0 — free forever)
+
+### Step 2 — Create database user
+1. Left sidebar → **Database Access**
+2. Click **Add New Database User**
+3. Set username and password → Role: **Atlas Admin**
+
+### Step 3 — Whitelist IP
+1. Left sidebar → **Network Access**
+2. Click **Add IP Address**
+3. Click **Allow Access From Anywhere** (adds `0.0.0.0/0`)
+4. Confirm and wait 1-2 minutes
+
+### Step 4 — Get connection string
+1. Left sidebar → **Database → Connect**
+2. Choose **Drivers → Node.js**
+3. Copy the connection string and replace `<password>` with your actual password
+
+---
+
+## API Endpoints
+
+### Auth Routes (Public)
+
+| Method | Endpoint | Description | Body |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register new admin | `name`, `email`, `password` |
+| POST | `/api/auth/login` | Login and get JWT token | `email`, `password` |
+
+### Admin Routes (JWT Required)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/me` | Get current admin profile |
+
+### Video Routes (JWT Required)
+
+| Method | Endpoint | Description | Body |
+|---|---|---|---|
+| POST | `/api/videos/upload` | Upload video to Google Drive | `video` (file), `title`, `description` |
+| GET | `/api/videos` | Get all uploaded videos | — |
+| GET | `/api/videos/:id` | Get single video by ID | — |
+| DELETE | `/api/videos/:id` | Delete video from Drive + DB | — |
+
+---
+
+## Testing with Postman
+
+### 1. Register Admin
+```json
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Admin User",
+  "email": "admin@example.com",
+  "password": "password123"
+}
+```
+
+### 2. Login
+```json
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "password123"
+}
+```
+Copy the `token` from the response.
+
+### 3. Upload Video
+```
+POST http://localhost:3000/api/videos/upload
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: multipart/form-data
+
+video    → (select your .mp4 file)
+title    → My First Lecture
+description → Introduction to the course
+```
+
+### 4. Get All Videos
+```
+GET http://localhost:3000/api/videos
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+---
+
+## Scripts
+
+```bash
+# Development (with hot reload)
+npm run start:dev
+
+# Production build
+npm run build
+
+# Run production build
+npm run start:prod
+
+# Run tests
+npm run test
+
+# Lint code
+npm run lint
+```
+
+---
+
+## Upcoming Features
+
+- [ ] Teacher role — teachers can upload and manage their own videos
+- [ ] Student role — students can enroll in courses and watch videos
+- [ ] Course management — organize lectures into courses
+- [ ] Quiz/MCQ system — teachers create quizzes, students take exams
+- [ ] Enrollment system — students enroll in paid or free courses
+- [ ] Progress tracking — track which lectures a student has watched
+- [ ] Certificate generation — auto-generate certificates on course completion
+
+---
+
+
+
+
+
