@@ -63,7 +63,7 @@ export class GoogleDriveService {
     }
   }
 
-  async deleteVideo(fileId: string): Promise<void> {
+  async deleteFile(fileId: string): Promise<void> {
     try {
       await this.drive.files.delete({ fileId });
     } catch (error: unknown) {

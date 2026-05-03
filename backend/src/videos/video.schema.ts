@@ -1,6 +1,6 @@
 // src/videos/video.schema.ts
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 
 export type VideoDocument = Video & Document;
 
@@ -18,8 +18,14 @@ export class Video {
   @Prop({ required: true })
   driveViewLink!: string;
 
-  @Prop()
-  thumbnail!: string;
+  @Prop({ type: Types.ObjectId, ref: 'Course' })
+  courseId!: Types.ObjectId;
+
+  @Prop({ type: Types.ObjectId, ref: 'CourseModule' })
+  moduleId!: Types.ObjectId;
+
+  @Prop({ default: 0 })
+  order!: number;
 
   @Prop({ default: 'admin' })
   uploadedBy!: string;
